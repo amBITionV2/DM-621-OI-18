@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Citizen Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        header { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 30px; text-align: center; }
+        .welcome-message { font-size: 28px; color: #333; margin-bottom: 10px; }
+        .subtitle { color: #666; font-size: 18px; margin-bottom: 20px; }
+        
+        .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 30px; margin-bottom: 30px; }
+        
+        .option-card { 
+            background: white; 
+            padding: 40px 30px; 
+            border-radius: 15px; 
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1); 
+            text-align: center; 
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .option-card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+        
+        .option-icon { 
+            font-size: 60px; 
+            margin-bottom: 20px; 
+            display: block; 
+        }
+        
+        .complain-icon { color: #e74c3c; }
+        .status-icon { color: #3498db; }
+        
+        .option-title { 
+            font-size: 24px; 
+            color: #333; 
+            margin-bottom: 15px; 
+            font-weight: 600;
+        }
+        
+        .option-description { 
+            color: #666; 
+            line-height: 1.6; 
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+        
+        .option-btn { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            border: none; 
+            padding: 12px 30px; 
+            border-radius: 25px; 
+            font-size: 16px; 
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .option-btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            text-decoration: none;
+            color: white;
+        }
+        
+        .logout-section { 
+            text-align: center; 
+            margin-top: 40px; 
+            padding: 20px;
+        }
+        
+        .logout-btn { 
+            background: #6c757d; 
+            color: white; 
+            border: none; 
+            padding: 10px 25px; 
+            border-radius: 5px; 
+            cursor: pointer; 
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 10px;
+        }
+        
+        .logout-btn:hover { 
+            background: #5a6268; 
+            text-decoration: none;
+            color: white;
+        }
+        
+        .home-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 10px;
+        }
+        
+        .home-btn:hover {
+            background: #218838;
+            text-decoration: none;
+            color: white;
+        }
+        
+        .alert { 
+            padding: 15px; 
+            border-radius: 8px; 
+            margin-bottom: 25px; 
+            text-align: center; 
+        }
+        
+        .alert-success { 
+            background: #d4edda; 
+            color: #155724; 
+            border: 1px solid #c3e6cb; 
+        }
+        
+        .alert-danger { 
+            background: #f8d7da; 
+            color: #721c24; 
+            border: 1px solid #f5c6cb; 
+        }
+        
+        .quick-stats { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 15px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+            margin-top: 30px;
+        }
+        
+        .stats-title { 
+            font-size: 20px; 
+            color: #333; 
+            margin-bottom: 20px; 
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .stats-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
+            gap: 15px; 
+        }
+        
+        .stat-item { 
+            text-align: center; 
+            padding: 15px; 
+            background: #f8f9fa; 
+            border-radius: 10px; 
+        }
+        
+        .stat-number { 
+            font-size: 24px; 
+            font-weight: bold; 
+            color: #667eea; 
+            margin-bottom: 5px; 
+        }
+        
+        .stat-label { 
+            color: #666; 
+            font-size: 14px; 
+        }
+        
+        @media (max-width: 768px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .container { padding: 15px; }
+            .option-card { padding: 30px 20px; }
+            .welcome-message { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="welcome-message">Welcome, {{ session.name }}!</div>
+            <div class="subtitle">Citizen Complaint Portal - How can we help you today?</div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="options-grid">
+            <div class="option-card" onclick="location.href='/complaint'">
+                <span class="option-icon complain-icon">📝</span>
+                <div class="option-title">Submit New Complaint</div>
+                <div class="option-description">
+                    Report issues like potholes, garbage problems, water supply issues, 
+                    electricity problems, or any other civic concerns in your area.
+                </div>
+                <a href="/complaint" class="option-btn">File a Complaint</a>
+            </div>
+            
+            <div class="option-card" onclick="location.href='/my_complaints'">
+                <span class="option-icon status-icon">📊</span>
+                <div class="option-title">View Complaint Status</div>
+                <div class="option-description">
+                    Check the current status of your submitted complaints, track their progress, 
+                    and see updates from the administration team.
+                </div>
+                <a href="/my_complaints" class="option-btn">Check Status</a>
+            </div>
+        </div>
+
+        <div class="logout-section">
+            <a href="/" class="home-btn">🏠 Home</a>
+            <a href="/logout" class="logout-btn">🚪 Logout</a>
+        </div>
+    </div>
+
+    <script>
+        // Add click effect to cards
+        document.querySelectorAll('.option-card').forEach(card => {
+            card.addEventListener('click', function() {
+                this.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 150);
+            });
+        });
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', function(event) {
+            if (event.key === '1') {
+                window.location.href = '/complaint';
+            } else if (event.key === '2') {
+                window.location.href = '/my_complaints';
+            }
+        });
+
+        // Show keyboard shortcuts hint
+        setTimeout(() => {
+            console.log('Keyboard shortcuts: Press 1 for New Complaint, 2 for Check Status');
+        }, 1000);
+    </script>
+</body>
+</html>

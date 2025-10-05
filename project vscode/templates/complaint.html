@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Submit Complaint</title>
+    <style>
+        /* Your existing CSS remains the same */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        h2 { color: #333; margin-bottom: 30px; text-align: center; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
+        input, textarea, select { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; transition: border-color 0.3s; }
+        input:focus, textarea:focus, select:focus { border-color: #667eea; outline: none; }
+        textarea { height: 120px; resize: vertical; }
+        button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 30px; border-radius: 5px; font-size: 16px; cursor: pointer; transition: transform 0.2s; }
+        button:hover { transform: translateY(-2px); }
+        .location-section { background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0; }
+        .location-btn { background: #28a745; margin-right: 10px; margin-bottom: 10px; }
+        .address-search { display: flex; gap: 10px; margin-bottom: 15px; }
+        .address-search input { flex: 1; }
+        .address-search button { flex: 0 0 auto; }
+        .location-details { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
+        .logout { text-align: right; margin-top: 20px; }
+        .alert { padding: 12px; border-radius: 5px; margin-bottom: 20px; text-align: center; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        a { color: #667eea; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .location-info { margin-top: 10px; padding: 10px; background: #e9ecef; border-radius: 5px; font-size: 14px; }
+        .form-buttons { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; }
+        .submit-btn { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .back-btn { background: #6c757d; }
+        .required { color: #dc3545; }
+        .file-info { font-size: 14px; color: #666; margin-top: 5px; }
+        .map-preview { height: 200px; margin-top: 10px; border-radius: 5px; overflow: hidden; border: 2px solid #ddd; background: #f8f9fa; display: flex; align-items: center; justify-content: center; color: #666; }
+        .loading { display: none; text-align: center; padding: 10px; color: #667eea; }
+        .google-map-link { display: inline-block; margin-top: 5px; padding: 5px 10px; background: #4285f4; color: white; border-radius: 3px; text-decoration: none; font-size: 12px; }
+        .google-map-link:hover { background: #3367d6; }
+        .manual-coords { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .api-warning { background: #fff3cd; border: 1px solid #ffeaa7; padding: 10px; border-radius: 5px; margin-bottom: 15px; }
+        .suggestion-box { max-height: 150px; overflow-y: auto; border: 1px solid #ddd; background: white; position: absolute; z-index: 1000; width: calc(100% - 20px); }
+        .suggestion-item { padding: 10px; cursor: pointer; border-bottom: 1px solid #eee; }
+        .suggestion-item:hover { background: #f0f0f0; }
+        .auto-fill-section { background: #e8f5e8; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .coord-input-section { background: #e3f2fd; padding: 15px; border-radius: 5px; margin: 10px 0; }
+        .input-group { display: flex; gap: 10px; align-items: end; }
+        .input-group .form-group { flex: 1; margin-bottom: 0; }
+        .input-group button { flex: 0 0 auto; height: fit-content; }
+        .method-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+        .method-tab { padding: 10px 20px; background: #f8f9fa; border: 2px solid #dee2e6; border-radius: 5px; cursor: pointer; }
+        .method-tab.active { background: #667eea; color: white; border-color: #667eea; }
+        @media (max-width: 600px) {
+            .location-details { grid-template-columns: 1fr; }
+            .form-buttons { flex-direction: column; gap: 10px; }
+            .form-buttons button { width: 100%; }
+            .address-search { flex-direction: column; }
+            .manual-coords { grid-template-columns: 1fr; }
+            .input-group { flex-direction: column; }
+            .method-tabs { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Submit a Complaint</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" enctype="multipart/form-data" id="complaintForm">
+            <!-- Your existing form HTML remains the same -->
+            <div class="form-group">
+                <label>Title: <span class="required">*</span></label>
+                <input type="text" name="title" placeholder="Enter complaint title (e.g., Pothole on Main Road, Garbage Accumulation)" required>
+            </div>
+
+            <div class="form-group">
+                <label>Description: <span class="required">*</span></label>
+                <textarea name="description" placeholder="Describe the issue in detail including exact location, severity, and any safety concerns..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Category:</label>
+                <select name="category">
+                    <option value="">Select Category</option>
+                    <option value="Roads & Infrastructure">Roads & Infrastructure</option>
+                    <option value="Sanitation & Garbage">Sanitation & Garbage</option>
+                    <option value="Water Supply">Water Supply</option>
+                    <option value="Electricity">Electricity</option>
+                    <option value="Public Safety">Public Safety</option>
+                    <option value="Parks & Public Spaces">Parks & Public Spaces</option>
+                    <option value="Noise Pollution">Noise Pollution</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Upload Image:</label>
+                <input type="file" name="image" accept="image/*">
+                <div class="file-info">Supported formats: PNG, JPG, JPEG, GIF (Max 5MB)</div>
+            </div>
+
+            <div class="location-section">
+                <label>Location Information: <span class="required">*</span></label>
+                
+                <div class="method-tabs">
+                    <div class="method-tab active" onclick="switchMethod('address')">📍 By Address</div>
+                    <div class="method-tab" onclick="switchMethod('coordinates')">📐 By Coordinates</div>
+                    <div class="method-tab" onclick="switchMethod('current')">🎯 Current Location</div>
+                </div>
+
+                <!-- Address Method -->
+                <div id="address-method" class="location-method">
+                    <div class="auto-fill-section">
+                        <strong>Enter Address:</strong>
+                        <div class="address-search">
+                            <input type="text" id="manual-address" placeholder="Enter complete address (e.g., MG Road, Bangalore, Karnataka)">
+                            <button type="button" onclick="geocodeAddress()">Get Location from Address</button>
+                        </div>
+                        <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                            Enter any address and click to generate coordinates and location details
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coordinates Method -->
+                <div id="coordinates-method" class="location-method" style="display: none;">
+                    <div class="coord-input-section">
+                        <strong>Enter Coordinates:</strong>
+                        <div class="input-group">
+                            <div class="form-group">
+                                <label>Latitude: <span class="required">*</span></label>
+                                <input type="text" id="coord-latitude" placeholder="e.g., 12.868099656198789" 
+                                       oninput="validateCoordinate(this, 'lat')">
+                            </div>
+                            <div class="form-group">
+                                <label>Longitude: <span class="required">*</span></label>
+                                <input type="text" id="coord-longitude" placeholder="e.g., 77.70060121956067"
+                                       oninput="validateCoordinate(this, 'lng')">
+                            </div>
+                            <button type="button" onclick="reverseGeocodeFromCoords()">Get Address from Coordinates</button>
+                        </div>
+                        <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                            Enter latitude and longitude in decimal format (e.g., 12.868099656198789, 77.70060121956067)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Location Method -->
+                <div id="current-method" class="location-method" style="display: none;">
+                    <div class="auto-fill-section">
+                        <strong>Use Current Location:</strong>
+                        <div style="margin: 10px 0;">
+                            <button type="button" class="location-btn" onclick="getCurrentLocation()">📍 Get My Current Location</button>
+                        </div>
+                        <div style="font-size: 12px; color: #666;">
+                            Click to automatically detect your current location and fill all details
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generated Location Details -->
+                <div class="location-details">
+                    <div class="form-group">
+                        <label>District: <span class="required">*</span></label>
+                        <input type="text" name="district" id="district" placeholder="District will auto-fill" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>City: <span class="required">*</span></label>
+                        <input type="text" name="city" id="city" placeholder="City will auto-fill" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>State: <span class="required">*</span></label>
+                        <input type="text" name="state" id="state" placeholder="State will auto-fill" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Landmark:</label>
+                        <input type="text" name="landmark" id="landmark" placeholder="Landmark will auto-fill">
+                    </div>
+                </div>
+                
+                <div class="manual-coords">
+                    <div class="form-group">
+                        <label>Latitude: <span class="required">*</span></label>
+                        <input type="text" id="latitude" name="latitude" placeholder="Latitude will auto-fill" required readonly style="background-color: #f8f9fa;">
+                    </div>
+                    <div class="form-group">
+                        <label>Longitude: <span class="required">*</span></label>
+                        <input type="text" id="longitude" name="longitude" placeholder="Longitude will auto-fill" required readonly style="background-color: #f8f9fa;">
+                    </div>
+                </div>
+                
+                <div class="location-info">
+                    <strong>Complete Address:</strong>
+                    <div id="complete-address" style="margin: 5px 0; padding: 8px; background: white; border-radius: 3px; min-height: 20px;">
+                        Address will appear here after location is processed
+                    </div>
+                    <strong>Location Status:</strong>
+                    <span id="coord-display">Choose a method above to enter location</span>
+                    <div id="map-link-container" style="display: none; margin-top: 5px;">
+                        <a href="#" id="google-map-link" target="_blank" class="google-map-link">📍 View on Google Maps</a>
+                    </div>
+                </div>
+                
+                <!-- Map Preview -->
+                <div id="map-preview" class="map-preview">
+                    <div style="text-align: center;">
+                        <div>🗺️</div>
+                        <div>Google Maps Preview</div>
+                        <small>Will appear after location is processed</small>
+                    </div>
+                </div>
+                
+                <div class="loading" id="location-loading">Processing location details...</div>
+                
+                <!-- Hidden field for formatted address -->
+                <input type="hidden" id="address" name="address">
+                <input type="hidden" id="google_map_link" name="google_map_link">
+            </div>
+
+            <div class="form-group">
+                <label>Urgency Level:</label>
+                <select name="urgency">
+                    <option value="low">Low - Can be addressed in routine maintenance</option>
+                    <option value="medium" selected>Medium - Requires attention within few days</option>
+                    <option value="high">High - Requires immediate attention (safety hazard)</option>
+                </select>
+            </div>
+
+            <div class="form-buttons">
+                <a href="/" class="back-btn" style="padding: 12px 30px; background: #6c757d; color: white; border-radius: 5px; text-decoration: none; display: inline-block;">← Back to Home</a>
+                <button type="submit" class="submit-btn">Submit Complaint</button>
+            </div>
+        </form>
+
+        <div class="logout">
+            <p>Welcome, {{ session.name }}! | <a href="/logout">Logout</a></p>
+        </div>
+    </div>
+
+    <script>
+        // Method switching
+        function switchMethod(method) {
+            // Update tabs
+            document.querySelectorAll('.method-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Find the clicked tab and activate it
+            const tabs = document.querySelectorAll('.method-tab');
+            for (let tab of tabs) {
+                if (tab.textContent.includes(method === 'address' ? 'By Address' : 
+                                           method === 'coordinates' ? 'By Coordinates' : 'Current Location')) {
+                    tab.classList.add('active');
+                    break;
+                }
+            }
+            
+            // Show/hide methods
+            document.getElementById('address-method').style.display = 'none';
+            document.getElementById('coordinates-method').style.display = 'none';
+            document.getElementById('current-method').style.display = 'none';
+            
+            document.getElementById(method + '-method').style.display = 'block';
+            
+            // Update status message
+            document.getElementById('coord-display').textContent = `Using ${method} method - enter details above`;
+            document.getElementById('coord-display').style.color = '#17a2b8';
+        }
+
+        // Coordinate validation
+        function validateCoordinate(input, type) {
+            const value = input.value.trim();
+            const decimalRegex = /^-?\d+(\.\d+)?$/;
+            
+            if (value && !decimalRegex.test(value)) {
+                input.style.borderColor = '#dc3545';
+                input.title = 'Please enter a valid decimal number';
+            } else if (value) {
+                const num = parseFloat(value);
+                if (type === 'lat' && (num < -90 || num > 90)) {
+                    input.style.borderColor = '#dc3545';
+                    input.title = 'Latitude must be between -90 and 90';
+                } else if (type === 'lng' && (num < -180 || num > 180)) {
+                    input.style.borderColor = '#dc3545';
+                    input.title = 'Longitude must be between -180 and 180';
+                } else {
+                    input.style.borderColor = '#28a745';
+                    input.title = '';
+                }
+            } else {
+                input.style.borderColor = '#ddd';
+                input.title = '';
+            }
+        }
+
+        // Main function to reverse geocode from coordinates
+        function reverseGeocodeFromCoords() {
+            const latInput = document.getElementById('coord-latitude');
+            const lngInput = document.getElementById('coord-longitude');
+            
+            const lat = latInput.value.trim();
+            const lng = lngInput.value.trim();
+            
+            if (!lat || !lng) {
+                alert("Please enter both latitude and longitude values.");
+                return;
+            }
+
+            const latNum = parseFloat(lat);
+            const lngNum = parseFloat(lng);
+            
+            // Validate coordinate ranges
+            if (latNum < -90 || latNum > 90) {
+                alert("Latitude must be between -90 and 90 degrees.");
+                latInput.focus();
+                return;
+            }
+            
+            if (lngNum < -180 || lngNum > 180) {
+                alert("Longitude must be between -180 and 180 degrees.");
+                lngInput.focus();
+                return;
+            }
+
+            showLoading(true);
+            document.getElementById('coord-display').textContent = 'Processing coordinates...';
+            document.getElementById('coord-display').style.color = '#17a2b8';
+
+            // Use OpenStreetMap Nominatim API for reverse geocoding
+            const reverseUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latNum}&lon=${lngNum}&zoom=18&addressdetails=1`;
+            
+            fetch(reverseUrl)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    showLoading(false);
+                    
+                    if (data && data.address) {
+                        processReverseGeocodingResult(data, latNum, lngNum);
+                    } else {
+                        throw new Error('No address found for these coordinates');
+                    }
+                })
+                .catch(error => {
+                    showLoading(false);
+                    console.error('Reverse geocoding error:', error);
+                    handleReverseGeocodingError(error, latNum, lngNum);
+                });
+        }
+
+        function processReverseGeocodingResult(data, lat, lng) {
+            console.log('Reverse geocoding result:', data);
+            console.log('Address details:', data.address);
+
+            // Update coordinates in main fields
+            updateCoordinates(lat, lng);
+            
+            // Fill address components
+            fillAddressComponents(data.address, data.display_name);
+            
+            // Update complete address display
+            document.getElementById('complete-address').textContent = data.display_name;
+            document.getElementById('complete-address').style.backgroundColor = '#d4edda';
+            
+            // Update hidden address field
+            document.getElementById('address').value = data.display_name;
+            
+            // Generate Google Maps link and preview
+            generateGoogleMapsLink(lat, lng);
+            
+            // Show success message
+            document.getElementById('coord-display').textContent = 'Address details generated successfully!';
+            document.getElementById('coord-display').style.color = '#28a745';
+            
+            alert('✓ All location details have been generated! Please verify the information below.');
+        }
+
+        function fillAddressComponents(addressDetails, displayName) {
+            // Parse address components with multiple fallbacks
+            const district = addressDetails.county || 
+                           addressDetails.state_district || 
+                           addressDetails.municipality ||
+                           addressDetails.city_district ||
+                           '';
+
+            const city = addressDetails.city || 
+                        addressDetails.town || 
+                        addressDetails.village || 
+                        addressDetails.municipality ||
+                        addressDetails.county ||
+                        '';
+
+            const state = addressDetails.state || 
+                         addressDetails.region || 
+                         '';
+
+            const landmark = addressDetails.road || 
+                           addressDetails.neighbourhood || 
+                           addressDetails.suburb || 
+                           addressDetails.quarter ||
+                           addressDetails.hamlet ||
+                           '';
+
+            // Fill the form fields
+            document.getElementById('district').value = district || 'Please enter manually';
+            document.getElementById('city').value = city || 'Please enter manually';
+            document.getElementById('state').value = state || 'Please enter manually';
+            document.getElementById('landmark').value = landmark || 'Not specified';
+
+            // Make fields editable if they need manual correction
+            if (!district) {
+                document.getElementById('district').style.backgroundColor = '#fff3cd';
+                document.getElementById('district').placeholder = 'District not found - please enter manually';
+            } else {
+                document.getElementById('district').style.backgroundColor = '';
+            }
+            
+            if (!city) {
+                document.getElementById('city').style.backgroundColor = '#fff3cd';
+                document.getElementById('city').placeholder = 'City not found - please enter manually';
+            } else {
+                document.getElementById('city').style.backgroundColor = '';
+            }
+            
+            if (!state) {
+                document.getElementById('state').style.backgroundColor = '#fff3cd';
+                document.getElementById('state').placeholder = 'State not found - please enter manually';
+            } else {
+                document.getElementById('state').style.backgroundColor = '';
+            }
+        }
+
+        function updateCoordinates(lat, lng) {
+            document.getElementById('latitude').value = lat.toFixed(6);
+            document.getElementById('longitude').value = lng.toFixed(6);
+        }
+
+        function generateGoogleMapsLink(lat, lng) {
+            const mapsLink = `https://www.google.com/maps?q=${lat},${lng}&z=16`;
+            document.getElementById('google-map-link').href = mapsLink;
+            document.getElementById('google_map_link').value = mapsLink;
+            document.getElementById('map-link-container').style.display = 'block';
+            
+            // Update map preview
+            updateMapPreview(lat, lng);
+        }
+
+        function updateMapPreview(lat, lng) {
+            const mapPreview = document.getElementById('map-preview');
+            // Using OpenStreetMap for preview (no API key needed)
+            const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lng-0.01},${lat-0.01},${lng+0.01},${lat+0.01}&layer=mapnik&marker=${lat},${lng}`;
+            
+            mapPreview.innerHTML = `
+                <iframe 
+                    src="${osmUrl}"
+                    style="width: 100%; height: 100%; border: none;"
+                    title="Location Map"
+                ></iframe>
+            `;
+        }
+
+        function handleReverseGeocodingError(error, lat, lng) {
+            console.error('Reverse geocoding failed:', error);
+            
+            document.getElementById('coord-display').textContent = 'Error: Could not generate address from coordinates.';
+            document.getElementById('coord-display').style.color = '#dc3545';
+            
+            // Still update coordinates and generate map link
+            updateCoordinates(lat, lng);
+            generateGoogleMapsLink(lat, lng);
+            
+            // Set a basic address
+            const basicAddress = `Near coordinates: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            document.getElementById('complete-address').textContent = basicAddress;
+            document.getElementById('complete-address').style.backgroundColor = '#f8d7da';
+            document.getElementById('address').value = basicAddress;
+            
+            alert('❌ Could not generate complete address from these coordinates. Please fill in the district, city, and state manually.');
+            
+            // Enable manual editing
+            document.getElementById('district').placeholder = 'Enter district manually';
+            document.getElementById('city').placeholder = 'Enter city manually';
+            document.getElementById('state').placeholder = 'Enter state manually';
+            document.getElementById('district').style.backgroundColor = '#fff3cd';
+            document.getElementById('city').style.backgroundColor = '#fff3cd';
+            document.getElementById('state').style.backgroundColor = '#fff3cd';
+        }
+
+        // Address geocoding function
+        function geocodeAddress() {
+            const addressInput = document.getElementById('manual-address').value.trim();
+            
+            if (!addressInput) {
+                alert("Please enter an address to generate location details.");
+                return;
+            }
+
+            showLoading(true);
+            document.getElementById('coord-display').textContent = 'Processing address...';
+
+            const geocodeUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addressInput)}&addressdetails=1&limit=1&countrycodes=in`;
+            
+            fetch(geocodeUrl)
+                .then(response => response.json())
+                .then(data => {
+                    showLoading(false);
+                    
+                    if (data && data.length > 0) {
+                        const result = data[0];
+                        const lat = parseFloat(result.lat);
+                        const lng = parseFloat(result.lon);
+                        
+                        processReverseGeocodingResult({
+                            address: result.address,
+                            display_name: result.display_name
+                        }, lat, lng);
+                    } else {
+                        throw new Error('No results found for this address');
+                    }
+                })
+                .catch(error => {
+                    showLoading(false);
+                    console.error('Geocoding error:', error);
+                    alert('❌ Could not process this address. Please try the coordinates method instead.');
+                });
+        }
+
+        // CURRENT LOCATION - FIXED VERSION
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                showLoading(true);
+                document.getElementById('coord-display').textContent = 'Getting current location...';
+                document.getElementById('coord-display').style.color = '#17a2b8';
+                
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        
+                        console.log('Current location obtained:', lat, lng);
+                        
+                        // Directly process the location without switching tabs
+                        showLoading(true);
+                        document.getElementById('coord-display').textContent = 'Getting address from your location...';
+                        
+                        // Use reverse geocoding to get address from coordinates
+                        const reverseUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+                        
+                        fetch(reverseUrl)
+                            .then(response => response.json())
+                            .then(data => {
+                                showLoading(false);
+                                
+                                if (data && data.address) {
+                                    // Update all fields directly
+                                    updateCoordinates(lat, lng);
+                                    fillAddressComponents(data.address, data.display_name);
+                                    document.getElementById('complete-address').textContent = data.display_name;
+                                    document.getElementById('complete-address').style.backgroundColor = '#d4edda';
+                                    document.getElementById('address').value = data.display_name;
+                                    generateGoogleMapsLink(lat, lng);
+                                    
+                                    document.getElementById('coord-display').textContent = 'Current location captured successfully!';
+                                    document.getElementById('coord-display').style.color = '#28a745';
+                                    
+                                    alert('✓ Your current location has been captured! All details filled automatically.');
+                                } else {
+                                    throw new Error('Could not get address from location');
+                                }
+                            })
+                            .catch(error => {
+                                showLoading(false);
+                                console.error('Reverse geocoding error:', error);
+                                alert('Got your location but could not fetch address details. Please try another method.');
+                            });
+                    },
+                    function(error) {
+                        showLoading(false);
+                        handleLocationError(error);
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 15000,
+                        maximumAge: 60000
+                    }
+                );
+            } else {
+                alert("Geolocation is not supported by this browser.");
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('location-loading').style.display = show ? 'block' : 'none';
+        }
+
+        function handleLocationError(error) {
+            let message = "Error getting location: ";
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    message += "Permission denied. Please allow location access or use address/coordinates methods.";
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    message += "Location information unavailable. Please use address or coordinates methods.";
+                    break;
+                case error.TIMEOUT:
+                    message += "Location request timed out. Please use address or coordinates methods.";
+                    break;
+                default:
+                    message += "Unknown error occurred. Please use address or coordinates methods.";
+                    break;
+            }
+            alert(message);
+            document.getElementById('coord-display').textContent = 'Location capture failed';
+            document.getElementById('coord-display').style.color = '#dc3545';
+        }
+
+        // Enter key support
+        document.getElementById('manual-address').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                geocodeAddress();
+            }
+        });
+
+        document.getElementById('coord-latitude').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                reverseGeocodeFromCoords();
+            }
+        });
+
+        document.getElementById('coord-longitude').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                reverseGeocodeFromCoords();
+            }
+        });
+
+        // Form validation
+        document.getElementById('complaintForm').addEventListener('submit', function(e) {
+            const title = document.querySelector('input[name="title"]').value.trim();
+            const description = document.querySelector('textarea[name="description"]').value.trim();
+            const district = document.querySelector('input[name="district"]').value.trim();
+            const city = document.querySelector('input[name="city"]').value.trim();
+            const state = document.querySelector('input[name="state"]').value.trim();
+            const lat = document.getElementById('latitude').value;
+            const lng = document.getElementById('longitude').value;
+            
+            if (!title || !description || !district || !city || !state || !lat || !lng) {
+                e.preventDefault();
+                alert('Please fill in all required fields. Make sure to generate location details using one of the methods above.');
+                return false;
+            }
+            
+            if (district === 'Please enter manually' || city === 'Please enter manually' || state === 'Please enter manually') {
+                e.preventDefault();
+                alert('Please complete the district, city, and state fields manually before submitting.');
+                return false;
+            }
+            
+            return true;
+        });
+
+        // Test coordinates for demonstration
+        const testCoordinates = [
+            { lat: "12.868099656198789", lng: "77.70060121956067", desc: "Bangalore Example" },
+            { lat: "28.613939", lng: "77.209023", desc: "New Delhi Example" },
+            { lat: "19.076090", lng: "72.877426", desc: "Mumbai Example" }
+        ];
+
+        // Add test coordinates button
+        const testButton = document.createElement('button');
+        testButton.textContent = 'Try Test Coordinates';
+        testButton.type = 'button';
+        testButton.style.background = '#6c757d';
+        testButton.style.marginTop = '10px';
+        testButton.onclick = function() {
+            const randomCoord = testCoordinates[Math.floor(Math.random() * testCoordinates.length)];
+            document.getElementById('coord-latitude').value = randomCoord.lat;
+            document.getElementById('coord-longitude').value = randomCoord.lng;
+            reverseGeocodeFromCoords();
+        };
+        document.getElementById('coordinates-method').querySelector('.coord-input-section').appendChild(testButton);
+    </script>
+</body>
+</html>

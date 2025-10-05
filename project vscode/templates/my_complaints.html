@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Complaints</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        header { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; }
+        h2 { color: #333; margin-bottom: 5px; }
+        .subtitle { color: #666; font-size: 16px; }
+        
+        .stats-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+        .stat-number { font-size: 24px; font-weight: bold; margin: 10px 0; }
+        .stat-total { color: #667eea; }
+        .stat-pending { color: #ffc107; }
+        .stat-progress { color: #17a2b8; }
+        .stat-resolved { color: #28a745; }
+        
+        .controls { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+        .back-btn { padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .back-btn:hover { background: #5a6268; text-decoration: none; color: white; }
+        .new-complaint-btn { padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .new-complaint-btn:hover { background: #5a67d8; text-decoration: none; color: white; }
+        
+        .complaints-list { display: grid; gap: 20px; }
+        .complaint-card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); border-left: 5px solid #ddd; }
+        .complaint-card.pending { border-left-color: #ffc107; }
+        .complaint-card.in-progress { border-left-color: #17a2b8; }
+        .complaint-card.resolved { border-left-color: #28a745; }
+        
+        .complaint-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap; }
+        .complaint-title { font-size: 18px; font-weight: 600; color: #333; margin-bottom: 5px; }
+        .complaint-meta { display: flex; gap: 15px; flex-wrap: wrap; }
+        .complaint-id { color: #666; font-size: 14px; }
+        .complaint-date { color: #666; font-size: 14px; }
+        .complaint-category { background: #e9ecef; padding: 3px 8px; border-radius: 12px; font-size: 12px; color: #495057; }
+        
+        .complaint-description { color: #555; line-height: 1.6; margin-bottom: 15px; }
+        
+        .complaint-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; }
+        .detail-item { display: flex; flex-direction: column; }
+        .detail-label { font-size: 12px; color: #666; margin-bottom: 3px; }
+        .detail-value { font-size: 14px; color: #333; font-weight: 500; }
+        
+        .status-badge { padding: 6px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; display: inline-block; }
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-in-progress { background: #d1ecf1; color: #0c5460; }
+        .status-resolved { background: #d4edda; color: #155724; }
+        
+        .priority-badge { padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-block; margin-left: 10px; }
+        .priority-high { background: #dc3545; color: white; }
+        .priority-medium { background: #ffc107; color: black; }
+        .priority-low { background: #28a745; color: white; }
+        
+        .image-preview { max-width: 120px; max-height: 80px; border-radius: 5px; cursor: pointer; margin-top: 10px; }
+        .map-link { color: #007bff; text-decoration: none; font-size: 12px; margin-top: 5px; display: inline-block; }
+        .map-link:hover { text-decoration: underline; }
+        
+        .no-complaints { text-align: center; padding: 60px 20px; background: white; border-radius: 10px; }
+        .no-complaints-icon { font-size: 60px; margin-bottom: 20px; color: #ddd; }
+        
+        .alert { padding: 12px; border-radius: 5px; margin-bottom: 20px; text-align: center; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: white; margin: 5% auto; padding: 20px; border-radius: 10px; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: black; }
+        .modal-image { max-width: 100%; max-height: 400px; display: block; margin: 10px auto; }
+        
+        @media (max-width: 768px) {
+            .header-top { flex-direction: column; align-items: flex-start; }
+            .complaint-header { flex-direction: column; }
+            .complaint-meta { margin-top: 10px; }
+            .controls { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div>
+                    <h2>My Complaints</h2>
+                    <div class="subtitle">Track the status of all your submitted complaints</div>
+                </div>
+                <div style="margin-top: 10px;">
+                    <span>Welcome, {{ session.name }}!</span>
+                </div>
+            </div>
+            
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div>Total Complaints</div>
+                    <div class="stat-number stat-total">{{ stats[0] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>Pending</div>
+                    <div class="stat-number stat-pending">{{ stats[1] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>In Progress</div>
+                    <div class="stat-number stat-progress">{{ stats[2] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>Resolved</div>
+                    <div class="stat-number stat-resolved">{{ stats[3] }}</div>
+                </div>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="controls">
+            <a href="/citizen_dashboard" class="back-btn">← Back to Dashboard</a>
+            <a href="/complaint" class="new-complaint-btn">+ New Complaint</a>
+        </div>
+
+        <div class="complaints-list">
+            {% if complaints %}
+                {% for complaint in complaints %}
+                <div class="complaint-card {{ complaint[3].lower().replace(' ', '-') }}">
+                    <div class="complaint-header">
+                        <div>
+                            <div class="complaint-title">{{ complaint[1] }}</div>
+                            <div class="complaint-meta">
+                                <span class="complaint-id">ID: #{{ complaint[0] }}</span>
+                                <span class="complaint-date">Submitted: {{ complaint[5].strftime('%d/%m/%Y %H:%M') }}</span>
+                                {% if complaint[10] %}
+                                <span class="complaint-category">{{ complaint[10] }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <span class="status-badge status-{{ complaint[3].lower().replace(' ', '-') }}">
+                                {{ complaint[3] }}
+                            </span>
+                            {% if complaint[6] == 1 %}
+                                <span class="priority-badge priority-high">HIGH PRIORITY</span>
+                            {% elif complaint[6] == 2 %}
+                                <span class="priority-badge priority-medium">MEDIUM PRIORITY</span>
+                            {% else %}
+                                <span class="priority-badge priority-low">LOW PRIORITY</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="complaint-description">
+                        {{ complaint[2] }}
+                    </div>
+                    
+                    <div class="complaint-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Location</span>
+                            <span class="detail-value">{{ complaint[7] }}, {{ complaint[8] }}, {{ complaint[9] }}</span>
+                        </div>
+                        {% if complaint[11] %}
+                        <div class="detail-item">
+                            <span class="detail-label">Landmark</span>
+                            <span class="detail-value">{{ complaint[11] }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="detail-item">
+                            <span class="detail-label">Priority</span>
+                            <span class="detail-value">
+                                {% if complaint[6] == 1 %}
+                                    High (Multiple complaints from this area)
+                                {% elif complaint[6] == 2 %}
+                                    Medium (Few complaints from this area)
+                                {% else %}
+                                    Low (First complaint from this area)
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    {% if complaint[4] %}
+                    <div>
+                        <img src="{{ url_for('static', filename=complaint[4]) }}" 
+                             alt="Complaint Image" 
+                             class="image-preview"
+                             onclick="openImageModal('{{ url_for('static', filename=complaint[4]) }}')">
+                    </div>
+                    {% endif %}
+                    
+                    {% if complaint[12] %}
+                    <div>
+                        <a href="{{ complaint[12] }}" target="_blank" class="map-link">📍 View Location on Google Maps</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="no-complaints">
+                    <div class="no-complaints-icon">📝</div>
+                    <h3>No Complaints Submitted</h3>
+                    <p>You haven't submitted any complaints yet. Click the button below to report your first issue.</p>
+                    <a href="/complaint" class="new-complaint-btn" style="margin-top: 15px;">Submit Your First Complaint</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <img id="modalImage" class="modal-image" src="" alt="Complaint Image">
+        </div>
+    </div>
+
+    <script>
+        // Image Modal functionality
+        function openImageModal(imageSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.style.display = 'block';
+            modalImg.src = imageSrc;
+        }
+
+        // Close modal when clicking X
+        document.querySelector('.close').addEventListener('click', function() {
+            document.getElementById('imageModal').style.display = 'none';
+        });
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('imageModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Auto-refresh every 2 minutes to check for status updates
+        setTimeout(function() {
+            window.location.reload();
+        }, 120000);
+
+        // Add smooth scrolling to top when navigating
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+    </script>
+</body>
+</html>

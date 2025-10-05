@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        h2 { color: #333; }
+        .logout { margin-left: auto; }
+        
+        .stats-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
+        .stat-number { font-size: 24px; font-weight: bold; margin: 10px 0; }
+        .stat-high { color: #dc3545; }
+        .stat-medium { color: #ffc107; }
+        .stat-low { color: #28a745; }
+        
+        .controls { background: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+        .sort-btn { padding: 8px 15px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .sort-btn.active { background: #764ba2; }
+        .sort-btn:hover { background: #5a67d8; }
+        
+        .filters { display: flex; gap: 10px; align-items: center; margin-left: auto; }
+        .filter-select { padding: 8px; border: 1px solid #ddd; border-radius: 5px; }
+        
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; font-weight: 500; position: sticky; top: 0; }
+        tr:hover { background: #f8f9fa; }
+        
+        .priority-1 { border-left: 4px solid #dc3545; background: #ffe6e6; }
+        .priority-2 { border-left: 4px solid #ffc107; background: #fff9e6; }
+        .priority-3 { border-left: 4px solid #28a745; }
+        
+        .priority-badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .priority-high { background: #dc3545; color: white; }
+        .priority-medium { background: #ffc107; color: black; }
+        .priority-low { background: #28a745; color: white; }
+        
+        .status-Pending { color: #ffc107; font-weight: bold; }
+        .status-In-Progress { color: #17a2b8; font-weight: bold; }
+        .status-Resolved { color: #28a745; font-weight: bold; }
+        
+        .image-preview { max-width: 100px; max-height: 80px; cursor: pointer; border-radius: 5px; transition: transform 0.2s; }
+        .image-preview:hover { transform: scale(1.5); }
+        
+        .map-link { color: #007bff; cursor: pointer; text-decoration: underline; }
+        .google-map-link { display: inline-block; margin-top: 5px; padding: 3px 8px; background: #4285f4; color: white; border-radius: 3px; text-decoration: none; font-size: 11px; }
+        .google-map-link:hover { background: #3367d6; text-decoration: none; }
+        
+        .action-form { display: flex; gap: 10px; align-items: center; }
+        select { padding: 8px; border: 1px solid #ddd; border-radius: 5px; }
+        .update-btn { background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; }
+        .update-btn:hover { background: #218838; }
+        
+        .alert { padding: 12px; border-radius: 5px; margin-bottom: 20px; text-align: center; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        a { color: #667eea; text-decoration: none; font-weight: 500; }
+        a:hover { text-decoration: underline; }
+        
+        .no-image { color: #6c757d; font-style: italic; }
+        
+        .complaint-details { max-width: 300px; }
+        .location-info { font-size: 12px; color: #666; margin-top: 5px; }
+        
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+        .modal-content { background-color: white; margin: 5% auto; padding: 20px; border-radius: 10px; width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto; }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: black; }
+        .modal-image { max-width: 100%; max-height: 400px; display: block; margin: 10px auto; }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .controls { flex-direction: column; align-items: flex-start; }
+            .filters { margin-left: 0; width: 100%; justify-content: space-between; }
+            table { font-size: 14px; }
+            th, td { padding: 8px; }
+            .action-form { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <h2>Complaints Dashboard - Priority Management</h2>
+                <div class="logout">
+                    Welcome, {{ session.name }}! | <a href="/logout">Logout</a>
+                </div>
+            </div>
+            
+            <!-- Statistics Cards -->
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div>Total Complaints</div>
+                    <div class="stat-number">{{ stats[0] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>High Priority</div>
+                    <div class="stat-number stat-high">{{ stats[1] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>Medium Priority</div>
+                    <div class="stat-number stat-medium">{{ stats[2] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>Low Priority</div>
+                    <div class="stat-number stat-low">{{ stats[3] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>Pending</div>
+                    <div class="stat-number">{{ stats[4] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>In Progress</div>
+                    <div class="stat-number">{{ stats[5] }}</div>
+                </div>
+                <div class="stat-card">
+                    <div>Resolved</div>
+                    <div class="stat-number">{{ stats[6] }}</div>
+                </div>
+            </div>
+            
+            <!-- Top Districts -->
+            {% if location_stats %}
+            <div style="background: #e9ecef; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
+                <strong>Top Locations (Last 7 days):</strong>
+                {% for location in location_stats[:3] %}
+                <span style="margin-left: 15px;">{{ location[0] }}, {{ location[1] }}: {{ location[3] }} complaints</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Sorting Controls -->
+        <div class="controls">
+            <strong>Sort by:</strong>
+            <a href="/dashboard?sort=priority" class="sort-btn {% if sort_by == 'priority' %}active{% endif %}">Priority</a>
+            <a href="/dashboard?sort=district" class="sort-btn {% if sort_by == 'district' %}active{% endif %}">District</a>
+            <a href="/dashboard?sort=recent" class="sort-btn {% if sort_by == 'recent' %}active{% endif %}">Most Recent</a>
+            <a href="/dashboard?sort=status" class="sort-btn {% if sort_by == 'status' %}active{% endif %}">Status</a>
+            
+            <div class="filters">
+                <select class="filter-select" onchange="filterByStatus(this.value)">
+                    <option value="">All Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+                
+                <select class="filter-select" onchange="filterByPriority(this.value)">
+                    <option value="">All Priority</option>
+                    <option value="1">High Priority</option>
+                    <option value="2">Medium Priority</option>
+                    <option value="3">Low Priority</option>
+                </select>
+            </div>
+        </div>
+
+        <table id="complaintsTable">
+            <thead>
+                <tr>
+                    <th>Priority</th>
+                    <th>ID</th>
+                    <th>Citizen</th>
+                    <th>Title & Description</th>
+                    <th>Location Details</th>
+                    <th>Image</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for complaint in complaints %}
+                <tr class="priority-{{ complaint[10] }}" data-status="{{ complaint[4] }}" data-priority="{{ complaint[10] }}">
+                    <td>
+                        {% if complaint[10] == 1 %}
+                            <span class="priority-badge priority-high">HIGH</span>
+                        {% elif complaint[10] == 2 %}
+                            <span class="priority-badge priority-medium">MEDIUM</span>
+                        {% else %}
+                            <span class="priority-badge priority-low">LOW</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ complaint[0] }}</td>
+                    <td>{{ complaint[1] }}</td>
+                    <td class="complaint-details">
+                        <strong>{{ complaint[2] }}</strong>
+                        <div class="location-info">{{ complaint[3][:100] }}{% if complaint[3]|length > 100 %}...{% endif %}</div>
+                        {% if complaint[14] %}  <!-- Category -->
+                        <div class="location-info"><strong>Category:</strong> {{ complaint[14] }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ complaint[11] }}, {{ complaint[12] }}</strong>  <!-- District, City -->
+                        {% if complaint[6] and complaint[7] %}  <!-- Latitude, Longitude -->
+                            <br>
+                            <a href="https://www.google.com/maps?q={{ complaint[6] }},{{ complaint[7] }}&z=17" 
+                               target="_blank" class="google-map-link">
+                               📍 View on Google Maps
+                            </a>
+                        {% endif %}
+                        {% if complaint[8] %}  <!-- Address -->
+                            <div class="location-info">{{ complaint[8] }}</div>
+                        {% endif %}
+                        {% if complaint[13] %}  <!-- Landmark -->
+                            <div class="location-info"><strong>Landmark:</strong> {{ complaint[13] }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if complaint[5] %}
+                            <img src="{{ url_for('static', filename=complaint[5]) }}" 
+                                 alt="Complaint Image" class="image-preview"
+                                 onclick="openImageModal('{{ url_for('static', filename=complaint[5]) }}')">
+                        {% else %}
+                            <span class="no-image">No Image</span>
+                        {% endif %}
+                    </td>
+                    <td class="status-{{ complaint[4].replace(' ', '-') }}">{{ complaint[4] }}</td>
+                    <td>
+                        {% if complaint[9] %}
+                            {{ complaint[9].strftime('%d/%m/%Y') }}
+                            <div class="location-info">{{ complaint[9].strftime('%H:%M') }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="/update_status/{{ complaint[0] }}" class="action-form">
+                            <select name="status">
+                                <option value="Pending" {% if complaint[4] == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="In Progress" {% if complaint[4] == 'In Progress' %}selected{% endif %}>In Progress</option>
+                                <option value="Resolved" {% if complaint[4] == 'Resolved' %}selected{% endif %}>Resolved</option>
+                            </select>
+                            <button type="submit" class="update-btn">Update</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        {% if not complaints %}
+        <div style="text-align: center; padding: 40px; background: white; border-radius: 10px;">
+            <h3>No complaints found</h3>
+            <p>There are currently no complaints in the system.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <img id="modalImage" class="modal-image" src="" alt="Complaint Image">
+        </div>
+    </div>
+
+    <script>
+        // Filter functions
+        function filterByStatus(status) {
+            const rows = document.querySelectorAll('#complaintsTable tbody tr');
+            rows.forEach(row => {
+                if (!status || row.getAttribute('data-status') === status) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        function filterByPriority(priority) {
+            const rows = document.querySelectorAll('#complaintsTable tbody tr');
+            rows.forEach(row => {
+                if (!priority || row.getAttribute('data-priority') === priority) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Image Modal functionality
+        function openImageModal(imageSrc) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.style.display = 'block';
+            modalImg.src = imageSrc;
+        }
+
+        // Close modal when clicking X
+        document.querySelector('.close').addEventListener('click', function() {
+            document.getElementById('imageModal').style.display = 'none';
+        });
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('imageModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Open Google Maps in new tab
+        function openMap(lat, lng) {
+            window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+        }
+
+        // Auto-refresh dashboard every 2 minutes
+        setTimeout(function() {
+            window.location.reload();
+        }, 120000);
+
+        // Add search functionality
+        function searchComplaints() {
+            const input = document.getElementById('searchInput');
+            const filter = input.value.toLowerCase();
+            const rows = document.querySelectorAll('#complaintsTable tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(filter)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(event) {
+            // Ctrl + F for search
+            if (event.ctrlKey && event.key === 'f') {
+                event.preventDefault();
+                const searchInput = document.getElementById('searchInput');
+                if (searchInput) {
+                    searchInput.focus();
+                }
+            }
+            // Escape to close modal
+            if (event.key === 'Escape') {
+                document.getElementById('imageModal').style.display = 'none';
+            }
+        });
+
+        // Initialize filters based on URL parameters
+        window.addEventListener('load', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const statusFilter = urlParams.get('status');
+            const priorityFilter = urlParams.get('priority');
+            
+            if (statusFilter) {
+                filterByStatus(statusFilter);
+                document.querySelector('select[onchange*="filterByStatus"]').value = statusFilter;
+            }
+            
+            if (priorityFilter) {
+                filterByPriority(priorityFilter);
+                document.querySelector('select[onchange*="filterByPriority"]').value = priorityFilter;
+            }
+        });
+    </script>
+</body>
+</html>
